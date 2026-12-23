@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "isophoricbrain"
+version = "0.1.0"
+description = "Measurements on the midline sagittal view of a brain MRI, compared with published reference values"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{ name = "Isophoric Studios" }]
+keywords = ["mri", "neuroimaging", "morphometry", "sagittal", "reference values"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = []
+
+[project.optional-dependencies]
+image = ["Pillow"]
+
+[project.scripts]
+isophoricbrain = "isophoricbrain.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+isophoricbrain = ["data/*.csv"]

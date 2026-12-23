@@ -1,0 +1,46 @@
+{
+  "comment": "Synthetic example. These coordinates were made up to show the file format; they were not taken from any scan.",
+  "spacing_mm": 0.5,
+  "inferior_direction": "down",
+  "landmarks": {
+    "mamillary_body_inferior": [250, 214],
+    "pons_superior": [259, 222],
+    "pituitary_top": [200, 228],
+    "pituitary_bottom": [200, 239],
+    "basion": [240, 330],
+    "opisthion": [310, 340],
+    "tonsil_tip": [285, 342],
+    "dens_tip": [243, 342],
+    "clivus_top": [205, 250],
+    "c2_posterior_top": [252, 345],
+    "c2_posterior_bottom": [256, 385],
+    "midbrain_anterior_near_junction": [264, 223],
+    "midbrain_anterior_far": [252, 205],
+    "pons_anterior_near_junction": [263, 226],
+    "pons_anterior_far": [243, 229],
+    "cc_genu_anterior": [180, 150],
+    "cc_splenium_posterior": [316, 160]
+  },
+  "gaps": [
+    {
+      "measurement": "suprasellar_cistern_mm",
+      "from": [215, 205],
+      "to": [215, 225],
+      "polarity": "dark"
+    },
+    {
+      "measurement": "prepontine_cistern_mm",
+      "from": [228, 260],
+      "to": [246, 256],
+      "polarity": "dark"
+    }
+  ],
+  "values": {
+    "corpus_callosum_genu_thickness_mm": 11.0
+  },
+  "findings": {
+    "pachymeningeal_enhancement": null,
+    "venous_sinus_engorgement": null,
+    "subdural_fluid_collection": null
+  }
+}
