@@ -1,5 +1,9 @@
 # IsophoricBrain
 
+<p align="center">
+  <img src="assets/isophoric-brain-logo.png" alt="Isophoric Brain logo" width="320">
+</p>
+
 IsophoricBrain takes measurements on the midline sagittal view of a brain MRI
 (skull-base cisterns, pituitary height, brainstem angles, tonsil position and
 similar), compares them with published reference values, and points out the
