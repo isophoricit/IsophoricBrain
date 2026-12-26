@@ -210,7 +210,7 @@ class SkippingTests(unittest.TestCase):
         self.assertEqual(result.values, {})
         self.assertEqual(len(result.skipped), 1)
         self.assertEqual(result.skipped[0].key, "pituitary_height_mm")
-        self.assertIn("pituitary_bottom", result.skipped[0].reason)
+        self.assertIn("Pituitary gland, bottom", result.skipped[0].reason)
 
     def test_shared_landmarks_alone_do_not_report_a_skip(self):
         result = measure.measure_landmarks(
@@ -356,6 +356,100 @@ class CombinedTests(unittest.TestCase):
             with self.subTest(bad=bad):
                 with self.assertRaises(ValueError):
                     measure.measure(values={"pituitary_height_mm": bad})
+
+
+class RulerTests(unittest.TestCase):
+    def test_distance_between_two_points(self):
+        result = measure.measure(
+            spacing_mm=0.5,
+            rulers=[{"measurement": "midbrain_diameter_mm", "from": [10, 10], "to": [13, 14]}],
+        )
+        self.assertEqual([(m.key, m.method, m.unit) for m in result.measurements],
+                         [("midbrain_diameter_mm", "ruler", "mm")])
+        self.assertAlmostEqual(result.values["midbrain_diameter_mm"], 2.5)
+        self.assertEqual(result.measurements[0].landmarks, ("[10, 10]", "[13, 14]"))
+
+    def test_anisotropic_pixels(self):
+        result = measure.measure(
+            spacing_mm=(0.5, 2.0),
+            rulers=[{"measurement": "some_length_mm", "from": [0, 0], "to": [6, 4]}],
+        )
+        self.assertAlmostEqual(result.values["some_length_mm"], math.hypot(3.0, 8.0))
+
+    def test_ends_may_be_landmark_names(self):
+        result = measure.measure(
+            landmarks={"basion": [0, 0], "opisthion": [30, 40]},
+            spacing_mm=1.0,
+            rulers=[{"measurement": "foramen_magnum_mm", "from": "basion", "to": "opisthion"}],
+        )
+        self.assertAlmostEqual(result.values["foramen_magnum_mm"], 50.0)
+        self.assertEqual(result.measurements[0].landmarks, ("basion", "opisthion"))
+
+    def test_missing_landmark_and_coinciding_ends_are_skipped(self):
+        result = measure.measure(
+            rulers=[
+                {"measurement": "a_mm", "from": "basion", "to": [1, 1]},
+                {"measurement": "b_mm", "from": [2, 2], "to": [2, 2]},
+            ],
+        )
+        self.assertEqual(result.measurements, ())
+        self.assertEqual([s.key for s in result.skipped], ["a_mm", "b_mm"])
+        self.assertIn("Basion (front edge of the foramen magnum)", result.skipped[0].reason)
+        self.assertIn("coincide", result.skipped[1].reason)
+
+    def test_malformed_rulers_are_errors(self):
+        for bad in (
+            {"from": [0, 0], "to": [1, 1]},
+            {"measurement": "a_mm", "from": [0, 0]},
+            {"measurement": "a_mm", "from": [0, 0], "to": [1, 1], "polarity": "dark"},
+            {"measurement": "a_mm", "from": [0], "to": [1, 1]},
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    measure.measure(rulers=[bad])
+        with self.assertRaises(ValueError):
+            measure.measure(rulers={"measurement": "a_mm"})
+
+    def test_ruler_and_supplied_value_for_one_key_is_an_error(self):
+        with self.assertRaises(ValueError):
+            measure.measure(
+                rulers=[{"measurement": "midbrain_diameter_mm", "from": [0, 0], "to": [9, 0]}],
+                values={"midbrain_diameter_mm": 9.0},
+            )
+
+
+class RatioTests(unittest.TestCase):
+    RULERS = [
+        {"measurement": "midbrain_diameter_mm", "from": [10, 10], "to": [10, 19]},
+        {"measurement": "pons_diameter_mm", "from": [10, 30], "to": [28, 30]},
+    ]
+
+    def test_ratio_of_two_rulers(self):
+        result = measure.measure(spacing_mm=0.7, rulers=self.RULERS)
+        ratio = result.measurements[-1]
+        self.assertEqual((ratio.key, ratio.method, ratio.unit), ("midbrain_pons_ratio", "ratio", "ratio"))
+        self.assertEqual(ratio.landmarks, ("midbrain_diameter_mm", "pons_diameter_mm"))
+        self.assertAlmostEqual(ratio.value, 0.5)
+
+    def test_ratio_does_not_depend_on_square_pixel_size(self):
+        small = measure.measure(spacing_mm=0.2, rulers=self.RULERS).values["midbrain_pons_ratio"]
+        large = measure.measure(spacing_mm=3.0, rulers=self.RULERS).values["midbrain_pons_ratio"]
+        self.assertAlmostEqual(small, large)
+
+    def test_ratio_from_supplied_lengths(self):
+        result = measure.measure(values={"midbrain_diameter_mm": 9.0, "pons_diameter_mm": 18.0})
+        self.assertAlmostEqual(result.values["midbrain_pons_ratio"], 0.5)
+
+    def test_supplied_ratio_is_left_alone(self):
+        result = measure.measure(
+            spacing_mm=1.0, rulers=self.RULERS, values={"midbrain_pons_ratio": 0.61}
+        )
+        self.assertEqual(result.values["midbrain_pons_ratio"], 0.61)
+        self.assertEqual([m.key for m in result.measurements].count("midbrain_pons_ratio"), 1)
+
+    def test_no_ratio_with_one_length_only(self):
+        result = measure.measure(spacing_mm=1.0, rulers=self.RULERS[:1])
+        self.assertNotIn("midbrain_pons_ratio", result.values)
 
 
 if __name__ == "__main__":

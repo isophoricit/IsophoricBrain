@@ -1,2 +1,32 @@
 IsophoricBrain
 Copyright 2026 Isophoric Studios
+
+The landmark finder's template picture
+(src/isophoricbrain/data/midline_template.pgm) is taken from the MNI ICBM 152
+non-linear asymmetric 2009c T1-weighted average brain.
+Copyright (C) 1993-2004 Louis Collins, McConnell Brain Imaging Centre,
+Montreal Neurological Institute, McGill University.
+The full notice is in src/isophoricbrain/data/midline_template.LICENSE.txt.
+
+The landmark finder's second template picture
+(src/isophoricbrain/data/midline_template_contrast.pgm) is the mean of 27
+T1-weighted scans made after a contrast agent was given, from the London
+Health Sciences Center Parkinson's Disease Dataset (LHSCPD), OpenNeuro
+ds004471, doi:10.18112/openneuro.ds004471.v1.0.1, CC0 (Abbass et al., Brain
+Struct. Funct. 227, 393-405 (2022); Taha et al., Magnetic resonance imaging
+datasets with anatomical fiducials for quality control and registration,
+bioRxiv 2022.11.21.516173). Each scan was cut to the midline slice and laid
+in the frame of the first template by means of the anatomical points (AFIDs)
+that trained raters placed on it, which are published with the dataset; the
+places of those points in the first template's frame were taken from the
+healthy scans of the Stereotactic Neurosurgery Dataset (SNSX), OpenNeuro
+ds004470, CC0. No scan is included.
+
+The learnt file for the points at the skull base
+(src/isophoricbrain/data/skullbase_model.json) holds mean brightness patches
+and mean positions taken over 49 T1-weighted scans: 34 from the Spine Generic
+multi-subject dataset (Cohen-Adad et al., Scientific Data 8, 219 (2021),
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/) and 15 from
+AOMIC-ID1000 (Snoek et al., Scientific Data 8, 85 (2021), CC0). The scans
+were cut to the midline slice, laid on the template and averaged; no scan is
+included.

@@ -28,7 +28,7 @@ def example_result():
 
 class StatementTests(unittest.TestCase):
     def test_wording_for_each_outcome(self):
-        outside, within = references.compare("mamillopontine_distance_mm", 6.0)
+        outside, within = references.compare("mamillopontine_distance_mm", 6.0)[:2]
         self.assertEqual(
             report.statement(outside),
             "outside the published cut-off (<= 6.5 mm; "
@@ -39,11 +39,24 @@ class StatementTests(unittest.TestCase):
             "within the published range (cut-off <= 5.5 mm; "
             "Shah LM, et al. AJR Am J Roentgenol 2013)",
         )
-        (no_cutoff,) = references.compare("corpus_callosum_length_mm", 70)
+        no_cutoff = references.compare("corpus_callosum_length_mm", 70)[0]
         self.assertEqual(
             report.statement(no_cutoff),
             "no cut-off in the reference table for this row "
             "(Corpus callosum thickness in adults, PMC6737445)",
+        )
+        by_row = {c.reference.id: c for c in references.compare("corpus_callosum_length_mm", 60)}
+        child_row = by_row["garel2011_corpus_callosum_length_age_15"]
+        self.assertIs(child_row.flagged, True)
+        self.assertEqual(
+            report.statement(child_row, applies=None),
+            "not used: this row is for ages 15 up to 16, and the age or sex was not given "
+            "(Garel C, et al. AJNR Am J Neuroradiol 2011;32(8):1436-43, PMC7964359)",
+        )
+        self.assertEqual(
+            report.statement(child_row, applies=False),
+            "not applied: this row is for ages 15 up to 16 "
+            "(Garel C, et al. AJNR Am J Neuroradiol 2011;32(8):1436-43, PMC7964359)",
         )
 
     def test_statements_never_use_verdict_words(self):
@@ -100,7 +113,18 @@ class BuildReportTests(unittest.TestCase):
 
     def test_comparisons(self):
         by_row = {c["reference"]["id"]: c for c in self.report["comparisons"]}
-        self.assertEqual(len(by_row), 6)
+        self.assertEqual(len(by_row), 19)
+        self.assertIs(by_row["aboulezz1985_tonsil_position"]["outside_cutoff"], True)
+        self.assertIs(by_row["dobrocky2019_pituitary_height_roc"]["outside_cutoff"], False)
+        self.assertIs(by_row["barkovich1986_tonsil_position"]["applies"], True)
+        self.assertIsNone(by_row["suzuki1990_pituitary_height_men"]["applies"])
+        self.assertIn(
+            "not used: this row is for males, and the age or sex was not given",
+            by_row["suzuki1990_pituitary_height_men"]["statement"],
+        )
+        self.assertIsNone(by_row["zhu2026_pituitary_height_children"]["applies"])
+        self.assertIs(by_row["tian2016_mamillopontine_distance"]["outside_cutoff"], True)
+        self.assertIs(by_row["yildiz2026_mamillopontine_distance"]["outside_cutoff"], True)
         self.assertIs(by_row["dobrocky2019_mamillopontine_distance"]["outside_cutoff"], True)
         self.assertIs(by_row["shah2013_mamillopontine_distance"]["outside_cutoff"], False)
         self.assertIsNone(by_row["dobrocky2019_pituitary_height"]["outside_cutoff"])
@@ -205,7 +229,9 @@ class RenderTextTests(unittest.TestCase):
 class OtherRenderersTests(unittest.TestCase):
     def test_references_text(self):
         text = report.render_references_text(references.load_references())
-        self.assertIn("20 reference row(s).", text)
+        self.assertIn("67 reference row(s).", text)
+        self.assertIn("  lead for the clinician: Progressive supranuclear palsy", text)
+        self.assertIn("  row is for: ages 30 up to 80", text)
         self.assertIn("suprasellar_cistern_mm  [dobrocky2019_suprasellar_cistern]", text)
         self.assertIn("  cut-off: <= 4.0 mm", text)
         self.assertIn("  mean 6.5, SD 1.9 mm", text)

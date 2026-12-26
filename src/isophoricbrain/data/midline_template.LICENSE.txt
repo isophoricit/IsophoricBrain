@@ -1,0 +1,36 @@
+midline_template.pgm
+
+This picture is taken from the MNI ICBM 152 non-linear asymmetric 2009c
+T1-weighted average brain (1 mm), published by the McConnell Brain Imaging
+Centre, Montreal Neurological Institute, McGill University:
+https://nist.mni.mcgill.ca/icbm-152-nonlinear-atlases-2009/
+
+It is the mean of the three 1 mm sagittal slices at the midline, turned so
+that the face is to the left, and stored as an 8-bit picture of 229 x 193
+pixels at 1 mm per pixel. The landmark positions in midline_template.json
+were marked on it for IsophoricBrain and are part of IsophoricBrain.
+
+The atlas is distributed under this notice (where "software" refers to the
+image):
+
+    Copyright (C) 1993-2004 Louis Collins, McConnell Brain Imaging Centre,
+    Montreal Neurological Institute, McGill University.
+    Permission to use, copy, modify, and distribute this software and its
+    documentation for any purpose and without fee is hereby granted,
+    provided that the above copyright notice appear in all copies. The
+    authors and McGill University make no representations about the
+    suitability of this software for any purpose. It is provided "as is"
+    without express or implied warranty. The authors are not responsible
+    for any data loss, equipment damage, property loss, or injury to
+    subjects or patients resulting from the use or misuse of this software
+    package.
+
+References for the atlas:
+
+    Fonov VS, Evans AC, Botteron K, Almli CR, McKinstry RC, Collins DL,
+    Brain Development Cooperative Group. Unbiased average age-appropriate
+    atlases for pediatric studies. NeuroImage 2011;54(1):313-327.
+
+    Fonov VS, Evans AC, McKinstry RC, Almli CR, Collins DL. Unbiased
+    nonlinear average age-appropriate brain templates from birth to
+    adulthood. NeuroImage 2009;47(Suppl 1):S102.

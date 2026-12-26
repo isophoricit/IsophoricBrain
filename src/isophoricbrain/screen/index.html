@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IsophoricBrain measuring screen</title>
+<link rel="stylesheet" href="screen.css">
+</head>
+<body>
+<header class="top">
+  <h1>IsophoricBrain <span>measuring screen</span></h1>
+  <p class="notice" id="notice"></p>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <canvas id="canvas" tabindex="0" aria-label="The picture with the placed points and lines"></canvas>
+    <div class="empty" id="empty">
+      <h2>Open a picture to start</h2>
+      <p>The picture stays on this computer. Nothing is sent over the internet.</p>
+      <div class="row centre">
+        <button type="button" class="primary" data-action="open-picture">Open a picture</button>
+        <button type="button" data-action="open-video">Open a video</button>
+        <button type="button" data-action="open-scan">Open scan files</button>
+        <button type="button" data-action="practice">Use the practice picture</button>
+      </div>
+    </div>
+    <div class="tools" id="tools" hidden>
+      <button type="button" data-action="zoom-out" title="Zoom out">&minus;</button>
+      <button type="button" data-action="zoom-in" title="Zoom in">+</button>
+      <button type="button" data-action="fit" title="Show the whole picture">Fit</button>
+      <button type="button" data-action="actual" title="One picture pixel per screen pixel">1:1</button>
+      <button type="button" data-action="undo" title="Undo the last change (Ctrl+Z)">Undo</button>
+      <label class="check"><input type="checkbox" id="show-names" checked> Names</label>
+    </div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="status" id="status" role="status" hidden></div>
+    <div class="videobar" id="videobar" hidden>
+      <button type="button" data-action="frame-back" title="Back by one thirtieth of a second">&#9664; Step</button>
+      <input type="range" id="video-slider" min="0" max="1" step="0.001" value="0" aria-label="Position in the video">
+      <button type="button" data-action="frame-forward" title="Forward by one thirtieth of a second">Step &#9654;</button>
+      <span id="video-time"></span>
+      <button type="button" class="primary" data-action="use-frame">Use this frame</button>
+    </div>
+    <div class="videobar" id="scanbar" hidden>
+      <label class="check" id="scan-plane-box">View
+        <select id="scan-plane" aria-label="Viewing direction"></select>
+      </label>
+      <button type="button" data-action="slice-back" title="Back by one slice">&#9664; Step</button>
+      <input type="range" id="scan-slider" min="0" max="0" step="1" value="0" aria-label="Slice">
+      <button type="button" data-action="slice-forward" title="Forward by one slice">Step &#9654;</button>
+      <span id="scan-position"></span>
+      <button type="button" data-action="midline-slice" id="midline-slice" hidden title="Go to the slice where the left and right halves of the head mirror each other best">Midline slice</button>
+      <button type="button" class="primary" data-action="use-slice">Use this slice</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <section>
+      <h2>1. Picture</h2>
+      <p class="muted" id="picture-info">No picture yet.</p>
+      <div class="row">
+        <button type="button" data-action="open-picture">Open a picture</button>
+        <button type="button" data-action="open-video">Open a video</button>
+        <button type="button" data-action="open-scan">Open scan files</button>
+        <button type="button" data-action="practice">Practice picture</button>
+        <button type="button" data-action="pick-frame" id="pick-frame" hidden>Pick another frame</button>
+        <button type="button" data-action="pick-slice" id="pick-slice" hidden>Pick another slice</button>
+      </div>
+      <p class="muted">Scan files are DICOM files (one, or all the files of one series) or one NIfTI file (.nii or .nii.gz). They are read on this computer and are not sent anywhere. A scan seen from the side opens on its midline slice: the program looks for the slice about which the left and right halves of the head mirror each other best.</p>
+      <p class="muted" id="scan-info" hidden></p>
+      <div class="contrast" id="picture-contrast" hidden>
+        <label>Brightness
+          <input type="range" id="brightness" min="-100" max="100" step="1" value="0">
+        </label>
+        <label>Contrast
+          <input type="range" id="contrast-level" min="-100" max="100" step="1" value="0">
+        </label>
+        <button type="button" data-action="reset-contrast">Reset</button>
+        <p class="muted" id="contrast-note"></p>
+        <p class="muted">These change how the picture is shown, for a scan slice, a video frame or a
+          picture file; the file itself is not changed. Gap lines are measured on the picture as it is
+          shown, so set them before placing gap lines; a very strong setting can shift an edge.</p>
+      </div>
+      <ul class="guide" id="practice-guide" hidden></ul>
+    </section>
+
+    <section>
+      <h2>2. Pixel size</h2>
+      <label class="field">Millimetres per pixel
+        <input id="spacing" type="number" min="0" step="any" inputmode="decimal" autocomplete="off">
+      </label>
+      <p class="muted" id="spacing-status"></p>
+      <p class="muted">Or work it out from something of known length on the picture, such as a scale bar. Pixels are taken as square.</p>
+      <div class="row">
+        <button type="button" data-action="calibrate">Draw the calibration line</button>
+        <label class="field inline">Its real length in mm
+          <input id="calibration-mm" type="number" min="0" step="any" inputmode="decimal" autocomplete="off">
+        </label>
+      </div>
+      <p class="muted" id="calibration-status"></p>
+    </section>
+
+    <section>
+      <h2>3. Points and lines</h2>
+      <div class="finder">
+        <div class="row">
+          <button type="button" class="primary" data-action="find-points">Find the points</button>
+          <button type="button" data-action="find-in-box">Find inside a box</button>
+        </div>
+        <p class="muted">The program lays an average adult brain over the picture and proposes ten of the points: the ends of the corpus callosum, the pituitary gland, the mamillary body and the front of the midbrain and pons. It then finds the points at the skull base on the picture itself (the clivus, the basion, the tip of the dens, the opisthion, the lowest point of the cerebellum and the back of C2), by following the brainstem down the picture and by looking for the places that look most like those points do on marked scans, and draws the two cistern gap lines where it can measure the gap. It needs a T1-weighted picture (fluid dark) of the slice through the middle of the head, made with or without a contrast agent: the program carries an average for each and says which one the picture matched. The head may lie any way round on the picture: one that does not stand upright is turned to find the points. A picture that matches at once takes a few seconds; one that has to be turned, or that the program ends up refusing, can take up to a minute. For a picture that shows other things too, such as a screen recording, use the box and drag it round the head. If the program cannot match the picture, place the two ends of the corpus callosum yourself (under "Corpus callosum length" below) and press Find the points again: it then works from those two and places the other eight. The points at the skull base and on C2 were learnt from 49 marked scans of healthy adults and are often off, most of all on clinical scans with thick slices and where the anatomy is unusual: on such clinical scans only about one in four of the tonsil and dens values came within 1 mm of the reference marks (no radiologist made or checked these marks). The ruler lines are not proposed. A point the program placed has a ring round it until you move it. Check every one.</p>
+        <p class="find-status" id="find-status" role="status" hidden></p>
+      </div>
+      <p class="muted">Open a measurement, choose an item, then click on the picture. Drag a point to move it. The arrow keys move the chosen point by one pixel, or by a tenth of a pixel with Shift. Delete removes it. The mouse wheel zooms.</p>
+      <div id="groups"></div>
+      <div class="row">
+        <button type="button" data-action="clear-all">Remove all points and lines</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Findings judged by eye</h2>
+      <p class="muted">The three Bern score items that are not measured with a line. Leave an item on "not assessed" when the picture cannot show it.</p>
+      <div id="findings"></div>
+    </section>
+
+    <section>
+      <h2>5. Person scanned</h2>
+      <p class="muted">Optional. Some published cut-offs are for one age range or one sex. With these filled in, only the rows that fit are used.</p>
+      <div class="row">
+        <label class="field inline">Age in years
+          <input id="age" type="number" min="0" max="130" step="any" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field inline">Sex
+          <select id="sex">
+            <option value="">not given</option>
+            <option value="female">female</option>
+            <option value="male">male</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section id="unlike-section" hidden>
+      <h2 id="unlike-title">Look here first</h2>
+      <div id="unlike"></div>
+    </section>
+
+    <section>
+      <h2>6. Leads for the clinician</h2>
+      <div id="leads"><p class="muted">Nothing measured yet.</p></div>
+    </section>
+
+    <section>
+      <h2>7. Measurements</h2>
+      <p class="muted">Beside each value stands how far it can be off (its margin). For points the program placed it was measured on research scans; on clinical scans with thick slices a value can be further off than that. "Margin not known" means that a point the value rests on was placed by the program and has never been checked against reference marks. Moving a point yourself, if only a step and back with the arrow keys, makes it yours: the margin is then the pixel's.</p>
+      <div id="results"><p class="muted">Nothing measured yet.</p></div>
+      <div class="row">
+        <button type="button" data-action="save-points">Save the points file</button>
+        <button type="button" data-action="open-points">Open a points file</button>
+        <button type="button" data-action="save-report">Save the report</button>
+        <button type="button" data-action="save-marked">Save the marked picture</button>
+      </div>
+      <p class="muted">Each save is a new file, handed to the web browser as a download and named after
+        the picture, what was saved and the time. The files that were opened are only read and are
+        never changed.</p>
+      <details class="fulltext">
+        <summary>Full report as text</summary>
+        <pre id="report-text"></pre>
+      </details>
+    </section>
+  </aside>
+</main>
+
+<input type="file" id="file-picture" accept="image/*" hidden>
+<input type="file" id="file-video" accept="video/*" hidden>
+<input type="file" id="file-points" accept="application/json,.json" hidden>
+<input type="file" id="file-scan" multiple hidden>
+<video id="video" muted playsinline preload="auto" hidden></video>
+<script src="screen.js"></script>
+</body>
+</html>

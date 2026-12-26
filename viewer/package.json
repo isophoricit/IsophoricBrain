@@ -1,0 +1,24 @@
+{
+  "name": "isophoricbrain-viewer",
+  "version": "0.3.0",
+  "private": true,
+  "description": "The scan reader of the IsophoricBrain measuring screen: opens DICOM and NIfTI files in the web browser",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node tools/notices.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@cornerstonejs/core": "5.29.8",
+    "@cornerstonejs/dicom-image-loader": "5.29.8",
+    "@cornerstonejs/nifti-volume-loader": "5.29.8",
+    "@cornerstonejs/tools": "5.29.8",
+    "dicom-parser": "1.8.21",
+    "fflate": "0.7.3",
+    "nifti-reader-js": "0.6.9"
+  },
+  "devDependencies": {
+    "vite": "8.4.5"
+  }
+}

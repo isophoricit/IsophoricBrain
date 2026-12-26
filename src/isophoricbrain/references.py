@@ -11,6 +11,9 @@ direction says which side of the cut-off the source reports as a finding:
 ``lt``  value below the cut-off
 ``ge``  value at or above the cut-off
 ``gt``  value above the cut-off
+
+A row with a cut-off can also name the ``condition`` the source links to
+values past it, and the age range and sex it is for.
 """
 
 from __future__ import annotations
@@ -38,9 +41,21 @@ COLUMNS = (
     "notes",
 )
 
+# Columns a table may leave out. ``condition`` names what the source links to
+# values past the cut-off. ``age_min`` and ``age_max`` (years; the row is for
+# ages from age_min up to, not including, age_max) and ``sex`` ("female" or
+# "male") say whom the row is for; empty means anyone.
+OPTIONAL_COLUMNS = ("condition", "age_min", "age_max", "sex")
+
 CUTOFF_DIRECTIONS = ("le", "lt", "ge", "gt")
 CUTOFF_SYMBOLS = {"le": "<=", "lt": "<", "ge": ">=", "gt": ">"}
 EVIDENCE_LEVELS = ("full text", "abstract")
+SEXES = ("female", "male")
+
+# How much a row counts when findings are put in order. Every row in the
+# table comes from a peer-reviewed source; numbers read from the full text
+# count for more than numbers read from the abstract alone.
+EVIDENCE_WEIGHTS = {"full text": 1.0, "abstract": 0.7}
 
 
 @dataclass(frozen=True)
@@ -60,6 +75,10 @@ class Reference:
     url: str
     evidence: str
     notes: str
+    condition: str = ""
+    age_min: Optional[float] = None
+    age_max: Optional[float] = None
+    sex: str = ""
     # The numbers as written in the table (for example "7.0"), for display.
     mean_text: str = field(default="", compare=False)
     sd_text: str = field(default="", compare=False)
@@ -72,6 +91,50 @@ class Reference:
     @property
     def has_cutoff(self) -> bool:
         return self.cutoff is not None
+
+    @property
+    def weight(self) -> float:
+        return EVIDENCE_WEIGHTS[self.evidence]
+
+    @property
+    def restricted(self) -> bool:
+        """True when the row is for an age range or one sex only."""
+        return self.age_min is not None or self.age_max is not None or bool(self.sex)
+
+    def applies_to(self, age_years: Optional[float] = None, sex: Optional[str] = None) -> Optional[bool]:
+        """Whether the row is for a person of this age and sex.
+
+        True when it is, False when it is not, and None when the row is for
+        an age range or a sex that was not given, so it cannot be told.
+        """
+        unknown = False
+        if self.age_min is not None or self.age_max is not None:
+            if age_years is None:
+                unknown = True
+            elif self.age_min is not None and age_years < self.age_min:
+                return False
+            elif self.age_max is not None and age_years >= self.age_max:
+                return False
+        if self.sex:
+            if not sex:
+                unknown = True
+            elif sex != self.sex:
+                return False
+        return None if unknown else True
+
+    @property
+    def restriction_text(self) -> str:
+        """Whom the row is for, in words; empty when it is for anyone."""
+        parts = []
+        if self.sex:
+            parts.append(f"{self.sex}s")
+        if self.age_min is not None and self.age_max is not None:
+            parts.append(f"ages {self.age_min:g} up to {self.age_max:g}")
+        elif self.age_min is not None:
+            parts.append(f"ages {self.age_min:g} and over")
+        elif self.age_max is not None:
+            parts.append(f"ages under {self.age_max:g}")
+        return ", ".join(parts)
 
 
 @dataclass(frozen=True)
@@ -122,6 +185,16 @@ def _row_to_reference(row: dict) -> Reference:
         raise ValueError(
             f"reference row {row_id!r}: evidence must be one of {', '.join(EVIDENCE_LEVELS)}"
         )
+    condition = row.get("condition", "")
+    if condition and cutoff is None:
+        raise ValueError(f"reference row {row_id!r}: condition given without a cutoff")
+    age_min = _number(row.get("age_min", ""), "age_min", row_id)
+    age_max = _number(row.get("age_max", ""), "age_max", row_id)
+    if age_min is not None and age_max is not None and age_min >= age_max:
+        raise ValueError(f"reference row {row_id!r}: age_min must be below age_max")
+    sex = row.get("sex", "")
+    if sex and sex not in SEXES:
+        raise ValueError(f"reference row {row_id!r}: sex must be one of {', '.join(SEXES)}")
     return Reference(
         id=row_id,
         measurement=row["measurement"],
@@ -136,6 +209,10 @@ def _row_to_reference(row: dict) -> Reference:
         url=row["url"],
         evidence=row["evidence"],
         notes=row["notes"],
+        condition=condition,
+        age_min=age_min,
+        age_max=age_max,
+        sex=sex,
         mean_text=row["mean"],
         sd_text=row["sd"],
         cutoff_text=row["cutoff"],

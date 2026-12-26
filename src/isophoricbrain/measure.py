@@ -32,6 +32,11 @@ Conventions
   "up", "left", "right" or a ``(dx, dy)`` vector in image coordinates.
 * ``gaps`` are widths of a dark or bright band measured on the image along a
   line between two points with :func:`isophoricbrain.profile.gap_width`.
+* ``rulers`` are plain straight-line distances between two points, reported
+  under a measurement key that the user names. They serve the measurement
+  keys that have no landmark definition in the table.
+* A ratio in ``DERIVED_RATIOS`` is computed when both of its lengths have
+  been measured and the ratio itself was not supplied.
 """
 
 from __future__ import annotations
@@ -40,7 +45,7 @@ import math
 from dataclasses import dataclass
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
-from . import geometry, profile
+from . import geometry, profile, titles
 from .references import unit_for
 
 # Each landmark slot lists the accepted names in order of preference.
@@ -117,6 +122,11 @@ MEASUREMENTS: Tuple[MeasurementDef, ...] = (
 
 GAP_POLARITIES = ("dark", "bright")
 
+# (ratio key, numerator key, denominator key)
+DERIVED_RATIOS: Tuple[Tuple[str, str, str], ...] = (
+    ("midbrain_pons_ratio", "midbrain_diameter_mm", "pons_diameter_mm"),
+)
+
 _DIRECTIONS = {"down": (0.0, 1.0), "up": (0.0, -1.0), "left": (-1.0, 0.0), "right": (1.0, 0.0)}
 
 
@@ -125,7 +135,9 @@ class Measurement:
     """One measured value.
 
     ``method`` is "landmarks" (derived from landmark points), "gap" (measured
-    on the image along a line) or "supplied" (given directly by the user).
+    on the image along a line), "ruler" (a straight line between two points),
+    "ratio" (one measured length divided by another) or "supplied" (given
+    directly by the user).
     """
 
     key: str
@@ -259,7 +271,7 @@ def measure_landmarks(
         if missing:
             if any(name not in shared for name in used):
                 skipped.append(
-                    Skipped(definition.key, "missing landmark(s): " + ", ".join(missing))
+                    Skipped(definition.key, "point(s) not placed: " + titles.listed(missing))
                 )
             continue
         p = [points[name] for name in used]
@@ -296,7 +308,7 @@ class _MissingLandmark(ValueError):
 def _gap_point(value, landmarks, what: str):
     if isinstance(value, str):
         if value not in landmarks:
-            raise _MissingLandmark(f"{what} names a landmark that is not given: {value}")
+            raise _MissingLandmark(f"{what} names a point that is not given: {titles.point_title(value)}")
         return landmarks[value], value
     point = _as_point(value, what)
     return point, f"[{point[0]:g}, {point[1]:g}]"
@@ -379,6 +391,79 @@ def measure_gaps(
     return MeasureResult(tuple(measurements), tuple(skipped))
 
 
+def measure_rulers(
+    rulers: Sequence[Mapping],
+    landmarks: Mapping[str, Sequence[float]],
+    spacing_mm,
+) -> MeasureResult:
+    """Straight-line distances between two points.
+
+    ``rulers`` is a list of objects with ``measurement`` (the key to report),
+    ``from`` and ``to`` (each a landmark name or ``[x, y]``). The distance is
+    computed in millimetres, so anisotropic pixels are handled. Where the two
+    points belong is the user's reading of the source of the reference value.
+    """
+    points = parse_landmarks(landmarks)
+    spacing = geometry.normalize_spacing(spacing_mm)
+    measurements: List[Measurement] = []
+    skipped: List[Skipped] = []
+    if not isinstance(rulers, (list, tuple)):
+        raise ValueError("rulers must be a list")
+    for index, ruler in enumerate(rulers):
+        if not isinstance(ruler, Mapping) or not isinstance(ruler.get("measurement"), str):
+            raise ValueError(f"ruler {index + 1} must be an object with a measurement key")
+        key = ruler["measurement"]
+        for field in ("from", "to"):
+            if field not in ruler:
+                raise ValueError(f"ruler {key}: {field!r} is required")
+        unknown = sorted(set(ruler) - {"measurement", "from", "to"})
+        if unknown:
+            raise ValueError(f"ruler {key}: unknown entry: " + ", ".join(unknown))
+        try:
+            a, a_name = _gap_point(ruler["from"], points, f"ruler {key}: from")
+            b, b_name = _gap_point(ruler["to"], points, f"ruler {key}: to")
+        except _MissingLandmark as error:
+            skipped.append(Skipped(key, str(error)))
+            continue
+        if a == b:
+            skipped.append(Skipped(key, "the two end points of the line coincide"))
+            continue
+        measurements.append(
+            Measurement(
+                key=key,
+                value=geometry.distance_mm(a, b, spacing),
+                unit=unit_for(key),
+                method="ruler",
+                landmarks=(a_name, b_name),
+            )
+        )
+    return MeasureResult(tuple(measurements), tuple(skipped))
+
+
+def derive_ratios(measurements: Sequence[Measurement]) -> Tuple[Measurement, ...]:
+    """Ratios in ``DERIVED_RATIOS`` whose two lengths are both in ``measurements``.
+
+    A ratio that is already in ``measurements`` is left alone.
+    """
+    values = {item.key: item.value for item in measurements}
+    ratios: List[Measurement] = []
+    for key, numerator, denominator in DERIVED_RATIOS:
+        if key in values or numerator not in values or denominator not in values:
+            continue
+        if values[denominator] == 0:
+            continue
+        ratios.append(
+            Measurement(
+                key=key,
+                value=values[numerator] / values[denominator],
+                unit=unit_for(key),
+                method="ratio",
+                landmarks=(numerator, denominator),
+            )
+        )
+    return tuple(ratios)
+
+
 def measure(
     landmarks: Optional[Mapping[str, Sequence[float]]] = None,
     spacing_mm=1.0,
@@ -386,17 +471,21 @@ def measure(
     image: Optional[Tuple[object, int, int]] = None,
     values: Optional[Mapping[str, float]] = None,
     inferior_direction: Union[str, Sequence[float], None] = "down",
+    rulers: Optional[Sequence[Mapping]] = None,
 ) -> MeasureResult:
-    """Landmark measurements, gap measurements and directly supplied values together.
+    """Landmark, gap and ruler measurements and directly supplied values together.
 
     ``values`` maps measurement keys to numbers that the user measured some
     other way; they are passed through unchanged with method "supplied".
     A measurement key may come from one place only: a key that appears twice
     (for example both in ``values`` and derived from landmarks) is an error.
+    Ratios in ``DERIVED_RATIOS`` are added when both of their lengths are
+    present and the ratio was not supplied.
     """
     landmarks = landmarks or {}
     derived = measure_landmarks(landmarks, spacing_mm, inferior_direction)
     measured = measure_gaps(gaps or [], landmarks, spacing_mm, image)
+    ruled = measure_rulers(rulers or [], landmarks, spacing_mm)
     supplied: List[Measurement] = []
     if values is not None and not isinstance(values, Mapping):
         raise ValueError("values must be an object of measurement key -> number")
@@ -405,10 +494,13 @@ def measure(
         if not ok:
             raise ValueError(f"value for {key} must be a finite number")
         supplied.append(Measurement(str(key), float(value), unit_for(str(key)), "supplied"))
-    measurements = derived.measurements + measured.measurements + tuple(supplied)
+    measurements = (
+        derived.measurements + measured.measurements + ruled.measurements + tuple(supplied)
+    )
     seen = set()
     for item in measurements:
         if item.key in seen:
             raise ValueError(f"measurement {item.key} is given more than once")
         seen.add(item.key)
-    return MeasureResult(measurements, derived.skipped + measured.skipped)
+    measurements = measurements + derive_ratios(measurements)
+    return MeasureResult(measurements, derived.skipped + measured.skipped + ruled.skipped)

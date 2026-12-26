@@ -1,0 +1,47 @@
+{
+  "about": "On how many control pictures the program placed a point without finding the border it expected: [pictures with it, pictures on which the point was placed]. 'plain' and 'contrast' are the kinds of average picture a scan can match. 'plain' was counted on 73 healthy people, one picture each (OpenNeuro ds001226, ds001378, ds004199, ds004470); 'contrast' on 17 people with Parkinson's disease scanned with a contrast agent (OpenNeuro ds004471), some of whose scans are in the contrast average. Half of the people of each collection were used; the other half was kept back to test the finding. 'tonsil_lower' counts bright tissue that reaches more than 4 mm lower than the place that looks like a tonsil.",
+  "rates": {
+    "plain": {
+      "pituitary_top": [4, 73],
+      "pituitary_bottom": [0, 73],
+      "mamillary_body_inferior": [1, 73],
+      "cc_genu_anterior": [1, 73],
+      "cc_splenium_posterior": [1, 73],
+      "midbrain_anterior_near_junction": [0, 73],
+      "midbrain_anterior_far": [0, 73],
+      "pons_superior": [0, 73],
+      "pons_anterior_near_junction": [1, 73],
+      "pons_anterior_far": [0, 73],
+      "basion": [63, 67],
+      "opisthion": [37, 70],
+      "tonsil_tip": [48, 73],
+      "dens_tip": [36, 39],
+      "clivus_top": [0, 72],
+      "clivus_bottom": [11, 14],
+      "c2_posterior_top": [57, 59],
+      "c2_posterior_bottom": [57, 59],
+      "tonsil_lower": [14, 73]
+    },
+    "contrast": {
+      "pituitary_top": [0, 17],
+      "pituitary_bottom": [0, 17],
+      "mamillary_body_inferior": [8, 17],
+      "cc_genu_anterior": [10, 17],
+      "cc_splenium_posterior": [11, 17],
+      "midbrain_anterior_near_junction": [14, 17],
+      "midbrain_anterior_far": [8, 17],
+      "pons_superior": [3, 17],
+      "pons_anterior_near_junction": [13, 17],
+      "pons_anterior_far": [10, 17],
+      "basion": [8, 8],
+      "opisthion": [10, 13],
+      "tonsil_tip": [6, 11],
+      "dens_tip": [0, 0],
+      "clivus_top": [0, 15],
+      "clivus_bottom": [7, 10],
+      "c2_posterior_top": [3, 3],
+      "c2_posterior_bottom": [3, 3],
+      "tonsil_lower": [1, 11]
+    }
+  }
+}
