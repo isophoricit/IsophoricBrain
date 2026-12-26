@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "isophoricbrain"
-version = "0.8.0"
+version = "0.8.1"
 description = "Measurements on the midline sagittal view of a brain MRI, compared with published reference values"
 readme = "README.md"
 requires-python = ">=3.10"

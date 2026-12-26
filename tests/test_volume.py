@@ -2,6 +2,7 @@ import contextlib
 import gzip
 import io
 import json
+import math
 import os
 import random
 import struct
@@ -250,6 +251,28 @@ class ReadingTests(Files):
         self.assertTrue(volume.is_scan_name("scan.nii"))
         self.assertFalse(volume.is_scan_name("scan.png"))
         self.assertFalse(volume.is_scan_name("scan.nii.png"))
+
+
+class DirectionTests(unittest.TestCase):
+    def leaning(self, order, mm, axis, degrees):
+        """A block whose voxel direction k runs along body direction order[k], then turned about a body axis."""
+        a, b = [k for k in range(3) if k != axis]
+        c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+        turn = [[1.0 if r == k else 0.0 for k in range(3)] for r in range(3)]
+        turn[a][a], turn[a][b], turn[b][a], turn[b][b] = c, -s, s, c
+        affine = tuple(tuple([turn[r][order[k]] * mm[k] for k in range(3)] + [0.0]) for r in range(3))
+        return volume.Volume((2, 2, 2), affine, [0.0] * 8)
+
+    def test_thick_slices_that_lean_keep_their_directions(self):
+        # stacks from above, from the front and from the side; 0.5 mm pixels, 6 mm slices
+        for order in ((0, 1, 2), (0, 2, 1), (1, 2, 0)):
+            for axis in range(3):
+                for degrees in (-40, -20, -5, 0, 5, 20, 40):
+                    with self.subTest(order=order, axis=axis, degrees=degrees):
+                        axes = self.leaning(order, (0.5, 0.5, 6.0), axis, degrees).axes()
+                        self.assertEqual([order[k] for k, _, _ in axes], [0, 1, 2])
+                        self.assertEqual([sign for _, sign, _ in axes], [1, 1, 1])
+                        self.assertAlmostEqual(axes[order[2]][2], 6.0)
 
 
 class SymmetryTests(unittest.TestCase):

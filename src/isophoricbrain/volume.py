@@ -36,6 +36,7 @@ import math
 import struct
 from array import array
 from dataclasses import dataclass, field
+from itertools import permutations
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple, Union
 
@@ -91,14 +92,15 @@ class Volume:
 
     def axes(self) -> List[Tuple[int, int, float]]:
         """For each body direction (right, front, up): (index of the voxel direction, its sign, mm a voxel)."""
-        out = []
-        used = set()
-        for world in range(3):
-            best = max((k for k in range(3) if k not in used), key=lambda k: abs(self.affine[world][k]))
-            used.add(best)
-            length = sum(self.affine[r][best] ** 2 for r in range(3)) ** 0.5
-            out.append((best, 1 if self.affine[world][best] > 0 else -1, length))
-        return out
+        lengths = [sum(self.affine[r][k] ** 2 for r in range(3)) ** 0.5 for k in range(3)]
+        # Each entry is divided by the length of its voxel: a thick slice that
+        # leans a little moves further along a direction than a small pixel
+        # that points straight along it. All three are matched at once.
+        order = max(
+            permutations(range(3)),
+            key=lambda ks: sum(abs(self.affine[world][k]) / (lengths[k] or 1.0) for world, k in enumerate(ks)),
+        )
+        return [(k, 1 if self.affine[world][k] > 0 else -1, lengths[k]) for world, k in enumerate(order)]
 
 
 @dataclass

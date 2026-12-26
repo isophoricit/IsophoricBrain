@@ -368,7 +368,7 @@ shortened where marked `[...]`.
 
 ```
 $ isophoricbrain measure --landmarks examples/landmarks.example.json
-isophoricbrain 0.8.0
+isophoricbrain 0.8.1
 This is not a medical device and does not diagnose. It does arithmetic on points and values supplied by the user and compares the results with published values.
 
 Pixel spacing: 0.5 x 0.5 mm
